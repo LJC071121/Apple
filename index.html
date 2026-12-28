@@ -486,7 +486,7 @@
       border-radius: 13px; background: rgba(251, 250, 245, 0.91); border: 1px solid rgba(18, 52, 42, 0.14);
       box-shadow: 0 8px 26px rgba(18, 41, 32, 0.08); backdrop-filter: blur(12px); pointer-events: auto;
     }
-    .rail-steps { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; margin-bottom: 8px; }
+    .rail-steps { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; margin-bottom: 8px; }
     .rail-track {
       position: absolute; left: 8.333%; right: 8.333%; top: 8px; height: 2px;
       background: #dce3dc; border-radius: 99px; overflow: hidden; z-index: 0;
@@ -683,6 +683,19 @@
     .grip-status-row .pill { height: 21px; padding: 0 7px; }
     .grip-bar { flex: 1 1 30px; min-width: 22px; height: 4px; border-radius: 99px; background: #dce3dc; overflow: hidden; }
     .grip-bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--forest-3); transition: width 0.12s linear, background 0.2s ease; }
+    /* stem cutter telemetry strip inside the end-effector card */
+    .cut-status { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line); }
+    .cut-status-head { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .cut-title { flex: 0 0 auto; font-size: 9px; font-weight: 700; letter-spacing: 0.03em; color: var(--muted); white-space: nowrap; }
+    .cut-title em { margin-left: 3px; font: 500 6.5px/1 var(--font-mono); font-style: normal; letter-spacing: 0.06em; color: var(--muted-2); }
+    .cut-status-head .pill { flex: 0 0 auto; height: 19px; padding: 0 5px; gap: 3px; font-size: 8px; white-space: nowrap; }
+    .cut-status-head .pill i { width: 4px; height: 4px; }
+    .cut-phase { margin-left: auto; flex: 0 0 auto; font-size: 8px; color: var(--muted); white-space: nowrap; }
+    .cut-phase b { margin-left: 3px; color: var(--ink); font-weight: 700; }
+    .cut-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 5px; }
+    .cut-metric { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 5px 5px 4px; border-radius: 7px; background: #f2f3ee; }
+    .cut-metric span { font-size: 7.5px; line-height: 1; font-weight: 600; color: var(--muted); letter-spacing: 0.025em; white-space: nowrap; }
+    .cut-metric b { font: 600 10px/1 var(--font-mono); letter-spacing: -0.04em; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
     /* small cards: harvest + mobility */
     .split-row { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr); gap: 9px; }
@@ -958,7 +971,7 @@
       .mouse-help { display: none; }
     }
     /* 1366×768 / 1440×900 等低高度投影屏：让右侧五张卡片尽量一屏完整显示 */
-    @media (min-width: 1211px) and (max-height: 940px) {
+    @media (min-width: 1211px) and (max-height: 1040px) {
       .workspace { padding-top: 10px; padding-bottom: 10px; gap: 11px; }
       .panel { gap: 6px; }
       .panel-card { padding: 10px 14px 11px; }
@@ -990,6 +1003,12 @@
       .bin-meter-head { margin-bottom: 3px; }
       .capacity-total { margin-top: 5px; padding-top: 4px; }
       .lift-badge { top: 58px; }
+      .cut-status { margin-top: 5px; padding-top: 4px; }
+      .cut-status-head .pill { height: 17px; padding: 0 5px; font-size: 7.5px; }
+      .cut-metrics { margin-top: 3px; gap: 3px; }
+      .cut-metric { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 2px; padding: 4px 5px 4px; }
+      .cut-metric span { font-size: 7px; overflow: hidden; text-overflow: ellipsis; }
+      .cut-metric b { font-size: 9px; }
     }
     @media (max-width: 1210px) {
       body { overflow-y: auto; overflow-x: hidden; }
@@ -1232,15 +1251,16 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="5"/><path d="M12 6.5v4.5"/></svg>
           <b>左键</b> 旋转<i></i><b>右键</b> 平移<i></i><b>滚轮</b> 缩放
         </div>
-        <div class="phase-rail" id="phaseRail" aria-label="采摘流程：识别、定位、抓取、运输、投放、复位">
+        <div class="phase-rail" id="phaseRail" aria-label="采摘流程：识别、定位、抓取、剪柄、运输、投放、复位">
           <div class="rail-steps">
             <div class="rail-track" aria-hidden="true"><i id="railFill"></i></div>
             <div class="rail-step" data-step="0"><span class="rail-dot">01</span><span class="rail-name">识别</span><small>SCAN</small></div>
             <div class="rail-step" data-step="1"><span class="rail-dot">02</span><span class="rail-name">定位</span><small>ALIGN</small></div>
             <div class="rail-step" data-step="2"><span class="rail-dot">03</span><span class="rail-name">抓取</span><small>GRASP</small></div>
-            <div class="rail-step" data-step="3"><span class="rail-dot">04</span><span class="rail-name">运输</span><small>CARRY</small></div>
-            <div class="rail-step" data-step="4"><span class="rail-dot">05</span><span class="rail-name">投放</span><small>DROP</small></div>
-            <div class="rail-step" data-step="5"><span class="rail-dot">06</span><span class="rail-name">复位</span><small>RESET</small></div>
+            <div class="rail-step" data-step="3"><span class="rail-dot">04</span><span class="rail-name">剪柄</span><small>STEM CUT</small></div>
+            <div class="rail-step" data-step="4"><span class="rail-dot">05</span><span class="rail-name">运输</span><small>CARRY</small></div>
+            <div class="rail-step" data-step="5"><span class="rail-dot">06</span><span class="rail-name">投放</span><small>DROP</small></div>
+            <div class="rail-step" data-step="6"><span class="rail-dot">07</span><span class="rail-name">复位</span><small>RESET</small></div>
           </div>
         </div>
         <div class="speed-readout" aria-hidden="true"><span class="speed-glyph"></span><span>SIM SPEED</span><b id="bottomSpeed">1.00×</b></div>
@@ -1329,6 +1349,20 @@
               <span class="pill is-green" id="gripPill"><i></i><span id="gripStatus">张开</span></span>
               <div class="grip-bar" aria-hidden="true"><i id="gripBar"></i></div>
             </div>
+          </div>
+        </div>
+        <div class="cut-status" aria-label="果柄剪切机构状态">
+          <div class="cut-status-head">
+            <span class="cut-title">剪柄机构<em>STEM CUTTER · SIDE-FOLD</em></span>
+            <span class="pill is-green" id="cutterPill"><i></i><span id="cutterStatus">张开</span></span>
+            <span class="pill is-gray" id="stemPill"><i></i><span id="stemStatus">未剪切</span></span>
+            <span class="cut-phase">当前阶段<b id="cutPhase">待机</b></span>
+          </div>
+          <div class="cut-metrics">
+            <div class="cut-metric"><span>剪前果柄长度</span><b id="stemPreLen">32.0 mm</b></div>
+            <div class="cut-metric"><span>剪后残留长度</span><b id="stemResidualLen">2.5 mm</b></div>
+            <div class="cut-metric"><span>剪切次数</span><b id="cutCount">0</b></div>
+            <div class="cut-metric"><span>剪切成功率</span><b id="cutSuccessRate">—</b></div>
           </div>
         </div>
       </section>
@@ -1581,7 +1615,7 @@ const QUERY = new URLSearchParams(location.search);
  * 02 · 设计常量、材质、几何与渲染器
  * ========================================================================== */
 const CFG = Object.freeze({
-  VERSION: '1.3.1',
+  VERSION: '1.5.0',
   CAPACITY: 20,
   GOOD_CAPACITY: 12,
   BAD_CAPACITY: 8,
@@ -1621,10 +1655,35 @@ const CFG = Object.freeze({
   CLOSE_T: 0.36,
   HOLD_T: 0.48,
   RELEASE_T: 0.26,
-  PHASE_DUR: { SCAN: 2.15, POSITION: 1.85, GRASP: 1.35, TRANSPORT: 2.2, DROP: 0.95, RESET: 2.05 },
+  PHASE_DUR: { SCAN: 2.15, POSITION: 1.85, GRASP: 1.35, CUT: 1.8, TRANSPORT: 2.2, DROP: 0.95, RESET: 2.05 },
   GRAVITY: 9.81,
   JOINT_RANGE_DEG: [[-180, 180], [-45, 110], [0, 140], [-135, 135], [-45, 45], [-180, 180]]
 });
+
+/* 果柄与侧置折叠剪柄机构（v1.5.0）。坐标均相对夹爪工具坐标系：
+ * +Y 从腕部指向夹爪，−Z 为腕上相机侧，−X 为剪刀所在的侧向。 */
+const STEM = Object.freeze({
+  ROOT_Y: 0.039,            // 果柄根部（相对苹果球心）
+  PRE_LENGTH: 0.032,        // 剪前果柄长度 32 mm（要求 25–40 mm 可调）
+  RESIDUAL_LENGTH: 0.0025,  // 剪后残留 2.5 mm（要求 0–3 mm 可调）
+  CUT_Y: 0.0415,            // 刀口位置 = ROOT_Y + RESIDUAL_LENGTH
+  RADIUS: 0.0032
+});
+const CUTTER = Object.freeze({
+  MOUNT: Object.freeze([-0.080, 0.085, -0.035]), // wristYaw 侧置安装座（相机外侧）
+  STOW_ANGLE: 2.35,         // 待机折叠角（rad，向侧后上方收起）
+  WORK_ANGLE: Math.atan2(CFG.B6 + CFG.C6 + STEM.CUT_Y - 0.085, 0.080),
+  OPEN_ANGLE: 0.42,         // 刀片张开半角（rad）
+  DEPLOY_END: 0.18,         // CUT 阶段：展开完成
+  ALIGN_END: 0.32,          // 门禁检查 / 对准完成
+  CLOSE_START: 0.32,
+  CLOSE_END: 0.58,          // 双刃闭合到剪切点
+  RETRACT_START: 0.64,      // 确认完毕后开始折回
+  BOOM_XY: Math.hypot(0.080, CFG.B6 + CFG.C6 + STEM.CUT_Y - 0.085),
+  HEAD_Z: 0.035,
+  BLADE_THICKNESS: 0.0015
+});
+const _IDENTITY_Q = new THREE.Quaternion();
 
 /** 果园中的两棵树：第 1 棵秦脆树，第 2 棵富士树；机器人沿 +Z 车道自动转场。 */
 const TREES = Object.freeze([
@@ -1645,15 +1704,17 @@ const PHASES = [
   { code: 'SCAN', name: '识别', en: 'VISION SCAN', index: 0 },
   { code: 'POSITION', name: '定位', en: 'ALIGN', index: 1 },
   { code: 'GRASP', name: '抓取', en: 'GRASP', index: 2 },
-  { code: 'TRANSPORT', name: '运输', en: 'CARRY', index: 3 },
-  { code: 'DROP', name: '投放', en: 'DROP', index: 4 },
-  { code: 'RESET', name: '复位', en: 'RESET', index: 5 }
+  { code: 'CUT', name: '剪柄', en: 'STEM CUT', index: 3 },
+  { code: 'TRANSPORT', name: '运输', en: 'CARRY', index: 4 },
+  { code: 'DROP', name: '投放', en: 'DROP', index: 5 },
+  { code: 'RESET', name: '复位', en: 'RESET', index: 6 }
 ];
 const PHASE_BY_CODE = Object.fromEntries(PHASES.map((p) => [p.code, p]));
 const REMOTE_STATE_MAP = {
   scan: 'SCAN', scanning: 'SCAN', vision: 'SCAN', 识别: 'SCAN',
   position: 'POSITION', positioning: 'POSITION', align: 'POSITION', approach: 'POSITION', 定位: 'POSITION',
   grasp: 'GRASP', grasping: 'GRASP', pick: 'GRASP', picking: 'GRASP', 抓取: 'GRASP',
+  cut: 'CUT', cutting: 'CUT', stemcut: 'CUT', stem_cut: 'CUT', trim: 'CUT', 剪柄: 'CUT', 剪切: 'CUT', 剪柄中: 'CUT',
   transport: 'TRANSPORT', transporting: 'TRANSPORT', carry: 'TRANSPORT', carrying: 'TRANSPORT', 运输: 'TRANSPORT',
   drop: 'DROP', dropping: 'DROP', place: 'DROP', placing: 'DROP', release: 'DROP', 投放: 'DROP',
   reset: 'RESET', resetting: 'RESET', return: 'RESET', returning: 'RESET', homing: 'RESET', 复位: 'RESET'
@@ -2753,6 +2814,46 @@ function buildArm(root, lift) {
   cameraLensMark.position.set(-0.027, 0.081, 0);
   cameraGroup.add(cameraLensMark);
 
+  // ---------------- 果柄剪切机构（侧置折叠摆臂 + 对置双刃） ----------
+  // 安装在 wristYaw 的 −X 侧、相机组件之外；不随 J6 滚动，待机向侧上方折回。
+  const cutterMount = new THREE.Group();
+  cutterMount.name = 'StemCutterMount';
+  cutterMount.position.set(...CUTTER.MOUNT);
+  wristYaw.add(cutterMount);
+  // 侧向支架连接到腕部轴承座
+  bx(0.028, 0.024, 0.040, MAT.shade, { parent: wristYaw, pos: [-0.066, 0.086, -0.032], edge: 24 });
+  bx(0.034, 0.034, 0.046, MAT.shellBright, { parent: cutterMount, pos: [0, 0, 0], edge: 25 });
+  cy(0.015, 0.050, MAT.metal, { parent: cutterMount, rot: [Math.PI / 2, 0, 0], pos: [0, 0, 0], seg: 20, edge: 26 });
+  const cutterPivot = new THREE.Group();
+  cutterPivot.name = 'StemCutterPivot';
+  cutterMount.add(cutterPivot);
+  makeTube([
+    [0, 0, 0], [CUTTER.BOOM_XY * 0.52, 0, CUTTER.HEAD_Z * 0.48],
+    [CUTTER.BOOM_XY, 0, CUTTER.HEAD_Z]
+  ], 0.0095, MAT.shellBright, { parent: cutterPivot, segs: 14, radial: 7 });
+  bx(0.030, 0.012, 0.018, MAT.blue, { parent: cutterPivot, pos: [CUTTER.BOOM_XY * 0.48, 0.012, CUTTER.HEAD_Z * 0.44], edge: 24 });
+  const cutterHead = new THREE.Group();
+  cutterHead.name = 'StemCutterHead';
+  cutterHead.position.set(CUTTER.BOOM_XY, 0, CUTTER.HEAD_Z);
+  cutterPivot.add(cutterHead);
+  cy(0.018, 0.028, MAT.dark, { parent: cutterHead, pos: [0, 0.008, 0], seg: 20, edge: 27 });
+  cy(0.010, 0.040, MAT.metal, { parent: cutterHead, pos: [0, 0.008, 0], seg: 18, edge: 25 });
+  const cutterBladeA = new THREE.Group();
+  cutterBladeA.name = 'StemCutterBladeA';
+  cutterBladeA.position.set(-0.044, 0.0010, 0);
+  cutterHead.add(cutterBladeA);
+  bx(0.066, CUTTER.BLADE_THICKNESS, 0.015, MAT.steel, { parent: cutterBladeA, pos: [0.030, 0, 0], edge: 25 });
+  bx(0.018, CUTTER.BLADE_THICKNESS * 0.85, 0.009, MAT.dark2, { parent: cutterBladeA, pos: [0.069, 0, 0], edge: 24 });
+  const cutterBladeB = new THREE.Group();
+  cutterBladeB.name = 'StemCutterBladeB';
+  cutterBladeB.position.set(0.044, -0.0002, 0);
+  cutterHead.add(cutterBladeB);
+  bx(0.066, CUTTER.BLADE_THICKNESS, 0.015, MAT.steel, { parent: cutterBladeB, pos: [0.030, 0, 0], edge: 25 });
+  bx(0.018, CUTTER.BLADE_THICKNESS * 0.85, 0.009, MAT.dark2, { parent: cutterBladeB, pos: [0.069, 0, 0], edge: 24 });
+  const cutterMark = new THREE.Object3D();
+  cutterMark.position.set(0, 0, 0);
+  cutterHead.add(cutterMark);
+
   // ---------------- J6 末端回转与法兰 ----------------
   const toolRoll = new THREE.Group();
   toolRoll.name = 'ToolRollJ6';
@@ -2829,7 +2930,8 @@ function buildArm(root, lift) {
 
   return {
     armRoot, shoulder, elbow, wrist, wristYaw, toolRoll, heldAnchor, fingers,
-    cameraGroup, cameraLensMat, cameraLedMat, cameraLensMat2, cameraLensMark, gripperMark, armMidMark
+    cameraGroup, cameraLensMat, cameraLedMat, cameraLensMat2, cameraLensMark, gripperMark, armMidMark,
+    cutterMount, cutterPivot, cutterHead, cutterBladeA, cutterBladeB, cutterMark
   };
 }
 
@@ -2851,6 +2953,18 @@ function applyArmPoseLocal(pose) {
   robot.arm.wristYaw.rotation.z = pose.j5;
   robot.arm.toolRoll.rotation.y = pose.j6;
   updateGripperVisual(pose.g);
+  applyCutterVisual(sim && sim.cut ? (sim.cut.swing || 0) : 0, sim && sim.cut ? (sim.cut.blade || 0) : 0);
+}
+
+/** 果柄剪柄机构：swing 0=侧上方折叠收起 / 1=到果柄；blade 0=张开 / 1=闭合。 */
+function applyCutterVisual(swing = 0, bladeClose = 0) {
+  const arm = robot.arm;
+  if (!arm || !arm.cutterPivot) return;
+  const s = clamp01(swing), b = clamp01(bladeClose);
+  arm.cutterPivot.rotation.z = lerp(CUTTER.STOW_ANGLE, CUTTER.WORK_ANGLE, s);
+  arm.cutterHead.rotation.z = -arm.cutterPivot.rotation.z;
+  arm.cutterBladeA.rotation.y = -CUTTER.OPEN_ANGLE * (1 - b);
+  arm.cutterBladeB.rotation.y = Math.PI + CUTTER.OPEN_ANGLE * (1 - b);
 }
 
 function createRobot() {
@@ -2976,20 +3090,43 @@ function makeAppleVisual(def, o = {}) {
   if (!o.preview) {
     mk(appleGeo, INK_HULL_MAT, { parent: g, scale: 1.038, cast: false, receive: false });
   }
-  // 果柄
-  makeTube([[0, 0.039, 0], [0.0025, 0.055, 0.001], [0.002, 0.071, 0.001]], 0.0032, MAT.branch, {
-    parent: g, segs: 8, radial: 5, cast: false, receive: false
+  // 果柄：从根部按比例缩短的长柄；剪断后上段以原树位置上的隐藏残桩出现。
+  const stemPivot = new THREE.Group();
+  stemPivot.position.set(0, STEM.ROOT_Y, 0);
+  g.add(stemPivot);
+  const stemLong = makeTube([[0, 0, 0], [0.0025, 0.016, 0.001], [0.002, 0.032, 0.001]], STEM.RADIUS, MAT.branch, {
+    parent: stemPivot, segs: 10, radial: 6, cast: false, receive: false
   });
-  // 一片朝外的小叶
-  const leaf = mk(leafGeo, rnd() > 0.5 ? MAT.leaf : MAT.leafDark, {
+  if (o.preview) stemPivot.scale.y = STEM.RESIDUAL_LENGTH / STEM.PRE_LENGTH;
+  // 一片朝外的小叶；剪断后跟随树侧残桩
+  const leafMat = rnd() > 0.5 ? MAT.leaf : MAT.leafDark;
+  const leafRot = [0.45 + rnd() * 0.35, 0.65 + rnd() * 1.1, 0.92 + rnd() * 0.4];
+  const leaf = mk(leafGeo, leafMat, {
     parent: g, pos: [0.003, 0.056, 0.0], scale: o.preview ? 0.22 : 0.27,
-    rot: [0.45 + rnd() * 0.35, 0.65 + rnd() * 1.1, 0.92 + rnd() * 0.4],
-    cast: true, edge: 32, edgeMat: EDGE_MAT_SOFT
+    rot: leafRot, cast: true, edge: 32, edgeMat: EDGE_MAT_SOFT
   });
+  if (o.preview) leaf.visible = false;
+  let stemUpper = null;
+  if (!o.preview) {
+    stemUpper = new THREE.Group();
+    stemUpper.name = `StemStub-${def.id}`;
+    stemUpper.visible = false;
+    makeTube([[0, 0, 0], [0.0006, 0.014, 0.0003], [0.0002, STEM.PRE_LENGTH - STEM.RESIDUAL_LENGTH, 0.0005]],
+      STEM.RADIUS, MAT.branch, { parent: stemUpper, segs: 8, radial: 6, cast: false, receive: false });
+    // 相对刀口（CUT_Y）摆放的树上侧小叶
+    mk(leafGeo, leafMat, {
+      parent: stemUpper, pos: [0.003, 0.056 - STEM.CUT_Y, 0.0], scale: 0.27,
+      rot: leafRot, cast: true, edge: 32, edgeMat: EDGE_MAT_SOFT
+    });
+    const cutCap = cy(STEM.RADIUS * 1.05, 0.0012, MAT.steel, {
+      parent: stemUpper, pos: [0, 0.0006, 0], seg: 14, cast: false, receive: false
+    });
+    cutCap.name = 'StemCutCap';
+  }
   if (def.quality === 'bad') addAppleDefect(g, def.seed, !!o.preview);
   body.userData.appleId = def.id;
   body.userData.isApple = true;
-  return { group: g, body, leaf };
+  return { group: g, body, leaf, stemPivot, stemLong, stemUpper };
 }
 
 function buildFloorAndEnvelope() {
@@ -3053,6 +3190,7 @@ function buildFloorAndEnvelope() {
 function buildOrchard() {
   const treeGroups = [];
   const allLimbCurves = [];
+  const allObstacles = [];
   // 每棵树都有 5 个挂果槽位，分布在树干四周：前、后、左、右都有枝条和苹果。
   // 除 5 条结果枝外另有 5 条不结果的侧向骨架枝 + 4 条冠顶枝，让树冠从各方向看都饱满自然。
   // 两棵树共用这一组枝形模板，但叶簇随机种子不同；树组沿 Z 置于各自作业位。
@@ -3108,10 +3246,33 @@ function buildOrchard() {
   world.add(tree);
   treeGroups.push(tree);
 
+  // 碰撞避障用的枝干胶囊链：把树干 / 主枝 / 果柄枝 / 冠顶枝按曲线采样成
+  // 线段 + 半径；只用于运动规划，不改动渲染用 TubeGeometry。
+  const treeObstacles = [];
+  const addObstacleCurve = (curve, radius, kind, owner = '') => {
+    const n = Math.max(2, Math.ceil(curve.getLength() / 0.055));
+    let prev = curve.getPoint(0);
+    for (let i = 1; i <= n; i++) {
+      const p = curve.getPoint(i / n);
+      treeObstacles.push({
+        a: [prev.x, prev.y, prev.z], b: [p.x, p.y, p.z],
+        r: radius, kind, owner, tree: treeIndex
+      });
+      prev = p;
+    }
+  };
+
   const trunk1 = makeTube([[0.61, 0, 0.62], [0.64, 0.36, 0.64], [0.62, 0.72, 0.64], [0.56, 1.05, 0.625]], 0.052, MAT.branch, { parent: tree, segs: 24, radial: 9 });
   const trunk2 = makeTube([[0.56, 0.96, 0.625], [0.50, 1.33, 0.62], [0.47, 1.62, 0.625], [0.525, 1.94, 0.645]], 0.041, MAT.branch, { parent: tree, segs: 24, radial: 9 });
   const trunk3 = makeTube([[0.515, 1.86, 0.64], [0.58, 2.14, 0.665], [0.69, 2.36, 0.70]], 0.028, MAT.branch, { parent: tree, segs: 18, radial: 8 });
   [trunk1, trunk2, trunk3].forEach((m) => { m.name = 'TreeTrunk'; });
+  for (const [pts, r] of [
+    [[[0.61, 0, 0.62], [0.64, 0.36, 0.64], [0.62, 0.72, 0.64], [0.56, 1.05, 0.625]], 0.052],
+    [[[0.56, 0.96, 0.625], [0.50, 1.33, 0.62], [0.47, 1.62, 0.625], [0.525, 1.94, 0.645]], 0.041],
+    [[[0.515, 1.86, 0.64], [0.58, 2.14, 0.665], [0.69, 2.36, 0.70]], 0.028]
+  ]) {
+    addObstacleCurve(new THREE.CatmullRomCurve3(pts.map((p) => v3(...p)), false, 'centripetal', 0.5), r, 'trunk');
+  }
   // 树根隆起
   makeTube([[0.60, 0.02, 0.62], [0.49, 0.015, 0.66], [0.39, 0.007, 0.69]], 0.030, MAT.branch, { parent: tree, segs: 10, radial: 7 });
   makeTube([[0.59, 0.02, 0.62], [0.70, 0.015, 0.61], [0.80, 0.006, 0.59]], 0.026, MAT.branch, { parent: tree, segs: 10, radial: 7 });
@@ -3122,11 +3283,14 @@ function buildOrchard() {
   for (const limb of limbs) {
     const main = makeTube(limb.main, limb.r, MAT.branch, { parent: tree, segs: 24, radial: 8 });
     makeTube(limb.twig, 0.0085, MAT.branch, { parent: tree, segs: 12, radial: 6 });
+    const mainCurve = new THREE.CatmullRomCurve3(limb.main.map((p) => v3(...p)), false, 'centripetal', 0.5);
     limbCurves.push({
       id: limb.id,
       extra: !!limb.extra,
-      curve: new THREE.CatmullRomCurve3(limb.main.map((p) => v3(...p)), false, 'centripetal', 0.5)
+      curve: mainCurve
     });
+    addObstacleCurve(mainCurve, limb.r, limb.extra ? 'scaffold' : 'limb', limb.id);
+    addObstacleCurve(new THREE.CatmullRomCurve3(limb.twig.map((p) => v3(...p)), false, 'centripetal', 0.5), 0.0085, 'twig', limb.id);
     // 主枝上的节疤与短芽
     const m = main.geometry.attributes.position;
     const rand = mulberry32(((limb.id.charCodeAt(2) || 65) * 91) + treeIndex * 137);
@@ -3143,8 +3307,11 @@ function buildOrchard() {
   // 树冠顶部的几条外伸枝
   const crownBranches = crownTemplate;
   crownBranches.forEach((pts, i) => {
-    makeTube(pts, 0.0115 - i * 0.0015, MAT.branch, { parent: tree, segs: 16, radial: 6 });
-    limbCurves.push({ id: 'crown' + i, curve: new THREE.CatmullRomCurve3(pts.map((p) => v3(...p))), crown: true });
+    const cr = 0.0115 - i * 0.0015;
+    makeTube(pts, cr, MAT.branch, { parent: tree, segs: 16, radial: 6 });
+    const crownCurve = new THREE.CatmullRomCurve3(pts.map((p) => v3(...p)));
+    limbCurves.push({ id: 'crown' + i, curve: crownCurve, crown: true });
+    addObstacleCurve(crownCurve, cr, 'crown', 'crown' + i);
   });
 
   // 树叶：围绕枝干生成，避开苹果和抓取接近路径，保持线稿风的疏朗感
@@ -3217,8 +3384,9 @@ function buildOrchard() {
 
   buildTreeSign(tree, treeDef);
   allLimbCurves.push(...limbCurves);
+  allObstacles.push(...treeObstacles);
   }
-  return { trees: treeGroups, limbCurves: allLimbCurves };
+  return { trees: treeGroups, limbCurves: allLimbCurves, obstacles: allObstacles };
 }
 
 const floorEnv = buildFloorAndEnvelope();
@@ -3233,8 +3401,16 @@ const apples = APPLE_DEFS.map((def) => {
   vis.group.rotation.y = yaw;
   vis.group.userData = { appleId: def.id, state: 'tree' };
   orchardLayer.add(vis.group);
+  if (vis.stemUpper) {
+    vis.stemUpper.position.set(def.pos[0], def.pos[1] + STEM.CUT_Y, def.pos[2]);
+    vis.stemUpper.rotation.y = yaw;
+    vis.stemUpper.visible = false;
+    orchardLayer.add(vis.stemUpper);
+  }
   return {
     id: def.id, def, group: vis.group, body: vis.body,
+    stemPivot: vis.stemPivot, stemLeaf: vis.leaf, stemUpper: vis.stemUpper,
+    stemState: 'uncut',
     pos: v3(def.pos[0], def.pos[1], def.pos[2]),
     origQuat: vis.group.quaternion.clone(),
     origPos: vis.group.position.clone(),
@@ -3379,38 +3555,499 @@ function getHomePose(liftHeight = 0) {
   return solvePointIK(G, dir, yaw, 0, 1, liftHeight);
 }
 
+/* ---------- 枝干碰撞体（运动规划用） ----------
+ * 把机械臂的连杆、腕上相机与末端夹爪近似成一组「采样点 + 半径」，
+ * 树枝 / 树干由 buildOrchard() 同步输出胶囊线段（局部坐标 + 半径）。
+ * 只用于起停规划和绕行判断，不改变 Three.js 的真实渲染几何。
+ */
+const APPLE_BRANCH_SLOT = {
+  A07: 'highNorthWest', A04: 'highNorthWest',
+  A06: 'highWest', A02: 'highWest',
+  A05: 'highEast', A10: 'highEast',
+  A01: 'lowNorth', A08: 'lowNorth',
+  A03: 'lowSouth', A09: 'lowSouth'
+};
+const OBSTACLES_BY_TREE = [0, 1].map((t) => orchard.obstacles.filter((o) => o.tree === t));
+
+function _pointSegmentDistanceSq(px, py, pz, ax, ay, az, bx, by, bz) {
+  const abx = bx - ax, aby = by - ay, abz = bz - az;
+  const apx = px - ax, apy = py - ay, apz = pz - az;
+  const len2 = abx * abx + aby * aby + abz * abz;
+  const t = len2 > 1e-12 ? clamp01((apx * abx + apy * aby + apz * abz) / len2) : 0;
+  const qx = apx - abx * t, qy = apy - aby * t, qz = apz - abz * t;
+  return qx * qx + qy * qy + qz * qz;
+}
+
+/** 机械臂在某一关节姿态下的碰撞采样球（世界坐标，root 取当前作业位）。 */
+function armCollisionProbe(pose, liftHeight, rootX = robot.root.position.x, rootZ = robot.root.position.z) {
+  const probe = [];
+  const push = (x, y, z, r) => probe.push({ x, y, z, r });
+  const pushSeg = (ax, ay, az, bx, by, bz, r) => {
+    const len = Math.hypot(bx - ax, by - ay, bz - az);
+    const n = Math.max(1, Math.ceil(len / 0.034));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      push(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r);
+    }
+  };
+  const sy = Math.sin(pose.j1), cy = Math.cos(pose.j1);
+  const sx = rootX, sz = rootZ + CFG.SHOULDER_Z;
+  const baseY = CFG.SHOULDER_Y + liftHeight;
+  const a2 = pose.j2, a3 = pose.j2 + pose.j3, a4 = pose.j2 + pose.j3 + pose.j4;
+  const d1x = sy * Math.sin(a2), d1y = Math.cos(a2), d1z = cy * Math.sin(a2);
+  const ex = sx + d1x * CFG.L1, ey = baseY + d1y * CFG.L1, ez = sz + d1z * CFG.L1;
+  const d2x = sy * Math.sin(a3), d2y = Math.cos(a3), d2z = cy * Math.sin(a3);
+  const wx = ex + d2x * CFG.L2, wy = ey + d2y * CFG.L2, wz = ez + d2z * CFG.L2;
+  const d3x = sy * Math.sin(a4), d3y = Math.cos(a4), d3z = cy * Math.sin(a4);
+  // J5 绕腕部局部 Z 轴侧摆，让夹爪中心可以偏离 J1 竖直平面。
+  const wxAxis = Math.cos(pose.j1), wzAxis = -Math.sin(pose.j1);
+  const c5 = Math.cos(pose.j5), s5 = Math.sin(pose.j5);
+  const d5x = c5 * d3x - s5 * wxAxis, d5y = c5 * d3y, d5z = c5 * d3z - s5 * wzAxis;
+  const tail = CFG.B6 + CFG.C6;
+  const yawx = wx + d3x * CFG.A5, yawy = wy + d3y * CFG.A5, yawz = wz + d3z * CFG.A5;
+  const gx = yawx + d5x * tail, gy = yawy + d5y * tail, gz = yawz + d5z * tail;
+  // 肩关节座、大臂、小臂、腕—夹爪段
+  push(sx, baseY, sz, 0.060);
+  pushSeg(sx, baseY, sz, ex, ey, ez, 0.052);
+  push(ex, ey, ez, 0.058);
+  pushSeg(ex, ey, ez, wx, wy, wz, 0.047);
+  push(wx, wy, wz, 0.054);
+  pushSeg(wx, wy, wz, yawx, yawy, yawz, 0.050);
+  push(yawx, yawy, yawz, 0.050);
+  pushSeg(yawx, yawy, yawz, gx, gy, gz, 0.049);
+  push(gx, gy, gz, 0.058);
+  // 腕上相机（J4 腕俯仰后位于工具轴上方）
+  const zdx = sy * Math.cos(a4), zdy = -Math.sin(a4), zdz = cy * Math.cos(a4);
+  push(yawx + d5x * 0.003 - zdx * 0.124,
+       yawy + d5y * 0.003 - zdy * 0.124,
+       yawz + d5z * 0.003 - zdz * 0.124, 0.052);
+  return probe;
+}
+
+/** 给定关节姿态与升降高度时的夹爪中心（heldAnchor）世界坐标。 */
+function armGripPoint(pose, liftHeight, rootX = robot.root.position.x, rootZ = robot.root.position.z) {
+  const sy = Math.sin(pose.j1), cy = Math.cos(pose.j1);
+  const a2 = pose.j2, a3 = pose.j2 + pose.j3, a4 = pose.j2 + pose.j3 + pose.j4;
+  const len1 = CFG.L1, len2 = CFG.L2;
+  const wx = rootX + sy * (Math.sin(a2) * len1 + Math.sin(a3) * len2);
+  const wy = CFG.SHOULDER_Y + liftHeight + Math.cos(a2) * len1 + Math.cos(a3) * len2;
+  const wz = rootZ + CFG.SHOULDER_Z + cy * (Math.sin(a2) * len1 + Math.sin(a3) * len2);
+  const ux = sy, uz = cy, wxp = cy, wzp = -sy;
+  const d3x = ux * Math.sin(a4), d3y = Math.cos(a4), d3z = uz * Math.sin(a4);
+  const c5 = Math.cos(pose.j5), s5 = Math.sin(pose.j5);
+  const d5x = c5 * d3x - s5 * wxp, d5y = c5 * d3y, d5z = c5 * d3z - s5 * wzp;
+  return v3(wx + d3x * CFG.A5 + d5x * (CFG.B6 + CFG.C6),
+            wy + d3y * CFG.A5 + d5y * (CFG.B6 + CFG.C6),
+            wz + d3z * CFG.A5 + d5z * (CFG.B6 + CFG.C6));
+}
+
+/** 当前姿态 / 升降高度下，机械臂是否碰到当前树（可排除目标自己的果柄枝）。 */
+function poseTreeCollision(pose, liftHeight, treeIndex, appleId = null, margin = 0.004) {
+  const obs = OBSTACLES_BY_TREE[treeIndex];
+  if (!obs) return { hit: false, clearance: 99 };
+  const ownSlot = appleId ? APPLE_BRANCH_SLOT[appleId] : null;
+  const zoff = treeIndex * CFG.TREE_GAP;
+  const probe = armCollisionProbe(pose, liftHeight);
+  let best = 99, hitObj = null;
+  for (const o of obs) {
+    if (ownSlot && o.kind === 'twig' && o.owner === ownSlot) continue;
+    const ax = o.a[0], ay = o.a[1], az = o.a[2] + zoff;
+    const bx = o.b[0], by = o.b[1], bz = o.b[2] + zoff;
+    for (const p of probe) {
+      const d2 = _pointSegmentDistanceSq(p.x, p.y, p.z, ax, ay, az, bx, by, bz);
+      const rr = p.r + o.r + margin;
+      if (d2 < rr * rr) {
+        const cl = Math.sqrt(d2) - (p.r + o.r);
+        if (cl < best) { best = cl; hitObj = o; }
+      }
+    }
+  }
+  return { hit: !!hitObj, clearance: best, obstacle: hitObj };
+}
+
+/* ---------- 6 关节状态路径（含绕行） ----------
+ * 一段 motion 是 [{ pose, lift }, ...]：相邻节点之间按关节空间插值。
+ * 直接插值若碰到枝干，就用带关节限位的 RRT-Connect 在 q=(J1..J5[,lift])
+ * 空间里找一条无碰撞折线，再经随机短线化（shortcut）压缩节点数。
+ */
+const ARM_ROUTE_LIMITS = CFG.JOINT_RANGE_DEG.slice(0, 5).map(([a, b]) => [a / DEG, b / DEG]);
+
+function _armAngleWrap(a) {
+  return Math.atan2(Math.sin(a), Math.cos(a));
+}
+
+function _armMotionStep(a, b) {
+  let d = 0;
+  for (const k of ['j1', 'j2', 'j3', 'j4', 'j5', 'j6']) {
+    const dv = (k === 'j1' || k === 'j6') ? _armAngleWrap(b.pose[k] - a.pose[k]) : (b.pose[k] - a.pose[k]);
+    d += dv * dv;
+  }
+  const dl = (b.lift - a.lift) * 1.8;
+  return d + dl * dl;
+}
+
+function _armMotionLengths(states) {
+  const lens = [];
+  let total = 0;
+  for (let i = 1; i < states.length; i++) {
+    const l = Math.sqrt(_armMotionStep(states[i - 1], states[i]));
+    lens.push(l);
+    total += l;
+  }
+  return { lens, total };
+}
+
+/** 沿 motion 按 0..1 的进度插值；1 个节点或退化路径返回起点状态。 */
+function sampleArmMotion(states, progress) {
+  if (!states || !states.length) return null;
+  if (states.length === 1) return { pose: clonePose(states[0].pose), lift: states[0].lift };
+  const { lens, total } = _armMotionLengths(states);
+  let d = clamp01(progress) * total;
+  if (total < 1e-9) return { pose: clonePose(states[0].pose), lift: states[0].lift };
+  let i = 0;
+  while (i < lens.length - 1 && d > lens[i]) { d -= lens[i]; i++; }
+  const f = lens[i] > 1e-9 ? clamp01(d / lens[i]) : 0;
+  const a = states[i], b = states[i + 1];
+  return {
+    pose: lerpPose(a.pose, b.pose, f),
+    lift: a.lift + (b.lift - a.lift) * f
+  };
+}
+
+/** 逐段采样检查一段 motion 是否全程无枝干碰撞。 */
+function armMotionClear(states, treeIndex, appleId = null, margin = 0.004, minGripY = null) {
+  if (!states || !states.length) return false;
+  const { total } = _armMotionLengths(states);
+  const n = Math.max(2, Math.ceil(total / 0.035));
+  for (let i = 0; i <= n; i++) {
+    const s = sampleArmMotion(states, i / n);
+    if (poseTreeCollision(s.pose, s.lift, treeIndex, appleId, margin).hit) return false;
+    if (minGripY !== null && armGripPoint(s.pose, s.lift).y < minGripY) return false;
+  }
+  return true;
+}
+
+function _armHashSeed(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** 在 (J1..J5[, lift]) 空间里做 RRT-Connect；返回状态节点数组或 null。 */
+function planArmRRT(startState, goalState, treeIndex, appleId, opts = {}) {
+  // 复位插值可能让 J1 停在与 home 等价但差 2π 的角度上，先归一化，
+  // 保证 RRT 的采样空间和关节限位一致（碰撞检测只用 sin/cos，等价）。
+  const startQ = [_armAngleWrap(startState.pose.j1), startState.pose.j2, startState.pose.j3, startState.pose.j4, startState.pose.j5];
+  const goalQ = [_armAngleWrap(goalState.pose.j1), goalState.pose.j2, goalState.pose.j3, goalState.pose.j4, goalState.pose.j5];
+  const allowLift = Math.abs(startState.lift - goalState.lift) > 1e-5;
+  if (allowLift) { startQ.push(startState.lift); goalQ.push(goalState.lift); }
+  const bounds = ARM_ROUTE_LIMITS.map(([a, b]) => [a, b]);
+  if (allowLift) bounds.push([0, CFG.LIFT_TRAVEL]);
+  const weights = [1, 1, 1, 1, 0.82];
+  if (allowLift) weights.push(2.2);
+  const dims = startQ.length;
+  const qDist = (a, b) => {
+    let s = 0;
+    for (let i = 0; i < dims; i++) { const d = a[i] - b[i]; s += weights[i] * d * d; }
+    return Math.sqrt(s);
+  };
+  const qToState = (q) => ({
+    pose: { j1: q[0], j2: q[1], j3: q[2], j4: q[3], j5: q[4], j6: startState.pose.j6, g: 1, reachable: true },
+    lift: allowLift ? q[5] : startState.lift
+  });
+  const edgeClear = (qa, qb) => {
+    const d = qDist(qa, qb);
+    const n = Math.max(2, Math.ceil(d / 0.035));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const q = new Array(dims);
+      for (let k = 0; k < dims; k++) q[k] = qa[k] + (qb[k] - qa[k]) * t;
+      const st = qToState(q);
+      if (poseTreeCollision(st.pose, st.lift, treeIndex, appleId, 0.004).hit) return false;
+      if (opts.minGripY !== undefined && armGripPoint(st.pose, st.lift).y < opts.minGripY) return false;
+    }
+    return true;
+  };
+  if (!edgeClear(startQ, goalQ)) {
+    const seed = opts.seed ?? _armHashSeed(`${opts.label || 'path'}:${appleId}:${treeIndex}:${startState.pose.j1.toFixed(3)}:${goalState.pose.j1.toFixed(3)}`);
+    const rnd = mulberry32(seed);
+    const TS = [{ q: startQ.slice(), parent: -1 }];
+    const TG = [{ q: goalQ.slice(), parent: -1 }];
+    const stepMax = opts.step ?? 0.16;
+    const maxIter = opts.maxIter ?? 14000;
+    const deadline = performance.now() + (opts.timeLimit ?? 3600);
+    const nearest = (tree, q) => {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < tree.length; i++) {
+        const dd = qDist(tree[i].q, q);
+        if (dd < bd) { bd = dd; bi = i; }
+      }
+      return bi;
+    };
+    const steer = (qa, qb, step) => {
+      const dd = qDist(qa, qb);
+      if (dd <= step) return qb.slice();
+      const t = step / dd;
+      const out = new Array(dims);
+      for (let k = 0; k < dims; k++) out[k] = qa[k] + (qb[k] - qa[k]) * t;
+      return out;
+    };
+    const extend = (tree, qTarget) => {
+      const ni = nearest(tree, qTarget);
+      const qn = steer(tree[ni].q, qTarget, stepMax);
+      if (qDist(qn, tree[ni].q) < 1e-7) return ni;
+      if (!edgeClear(tree[ni].q, qn)) return -1;
+      tree.push({ q: qn, parent: ni });
+      return tree.length - 1;
+    };
+    const connect = (tree, qTarget) => {
+      let last = -1;
+      for (let k = 0; k < 120; k++) {
+        const ni = nearest(tree, qTarget);
+        const dd = qDist(tree[ni].q, qTarget);
+        if (dd < 1e-7) return ni;
+        if (dd <= stepMax) {
+          if (edgeClear(tree[ni].q, qTarget)) {
+            tree.push({ q: qTarget.slice(), parent: ni });
+            return tree.length - 1;
+          }
+          return -1;
+        }
+        const idx = extend(tree, qTarget);
+        if (idx < 0) return -1;
+        last = idx;
+      }
+      return last;
+    };
+    let swap = false, found = false, resultQ = null;
+    for (let its = 0; its < maxIter && performance.now() < deadline && !found; its++) {
+      const A = swap ? TG : TS, B = swap ? TS : TG;
+      const r = rnd();
+      let qrand;
+      if (r < 0.07) qrand = goalQ;
+      else if (r < 0.11) qrand = startQ;
+      else {
+        qrand = new Array(dims);
+        for (let k = 0; k < dims; k++) qrand[k] = bounds[k][0] + rnd() * (bounds[k][1] - bounds[k][0]);
+      }
+      const nA = extend(A, qrand);
+      if (nA < 0) { swap = !swap; continue; }
+      const nB = connect(B, A[nA].q);
+      if (nB >= 0 && qDist(B[nB].q, A[nA].q) < 1e-6) {
+        const chain = (tree, idx) => {
+          const out = [];
+          let i = idx;
+          while (i >= 0) { out.push(tree[i].q); i = tree[i].parent; }
+          return out.reverse();
+        };
+        resultQ = swap ? chain(TS, nB).concat(chain(TG, nA).slice().reverse())
+                       : chain(TS, nA).concat(chain(TG, nB).slice().reverse());
+        found = true;
+      }
+      swap = !swap;
+    }
+    if (!found && resultQ) found = true;
+    if (!found || !resultQ) return null;
+    // Random shortcutting：把 zig-zag 的 RRT 折线压缩成少量绕行节点。
+    let pts = resultQ;
+    for (let k = 0; k < 260; k++) {
+      if (pts.length <= 2) break;
+      const ai = Math.floor(rnd() * pts.length), bi = Math.floor(rnd() * pts.length);
+      const lo = Math.min(ai, bi), hi = Math.max(ai, bi);
+      if (hi - lo < 2) continue;
+      if (edgeClear(pts[lo], pts[hi])) pts = pts.slice(0, lo + 1).concat(pts.slice(hi));
+    }
+    // 依次沿 q 距离累计，为 J6 分配平滑过渡。
+    const distQ = pts.map((q, i) => i ? qDist(pts[i - 1], q) : 0);
+    const totalQ = distQ.reduce((a, b) => a + b, 0) || 1;
+    let acc = 0;
+    const states = pts.map((q, i) => {
+      acc += distQ[i];
+      const s = acc / totalQ;
+      const st = qToState(q);
+      st.pose.j6 = startState.pose.j6 + _armAngleWrap(goalState.pose.j6 - startState.pose.j6) * s;
+      st.pose.g = startState.pose.g ?? 1;
+      return st;
+    });
+    if (!armMotionClear(states, treeIndex, appleId, 0.004, opts.minGripY ?? null)) return null;
+    return states;
+  }
+  return [{ pose: clonePose(startState.pose), lift: startState.lift }, { pose: clonePose(goalState.pose), lift: goalState.lift }];
+}
+
+/** 优先直连；若直连会扫到枝干，则用 RRT 找绕行路线。返回 { states, detoured } 或 null。 */
+function planArmMotion(startState, goalState, treeIndex, appleId, opts = {}) {
+  const direct = [
+    { pose: clonePose(startState.pose), lift: startState.lift },
+    { pose: clonePose(goalState.pose), lift: goalState.lift }
+  ];
+  if (armMotionClear(direct, treeIndex, appleId, opts.margin ?? 0.004, opts.minGripY ?? null)) return { states: direct, detoured: false };
+  if (opts.rrt === false) return null;
+  const via = planArmRRT(startState, goalState, treeIndex, appleId, opts);
+  if (!via) return null;
+  return { states: via, detoured: true };
+}
+
+/* ---------- 被遮挡苹果的避障接近姿态 ----------
+ * 正常果实沿用「腕轴朝果实」的径向解；个别果实所在方向的直进路线会扫到
+ * 主干或骨架枝，此时改为在腕俯仰 / 底座偏航 + J5 侧摆中搜索一条无碰撞的
+ * 接近槽位（下方表中的参数由同一碰撞模型离线校核）。五枚果实中：
+ *  - A05/A10（高位东侧）：略收腕俯仰；A01/A08（低位北侧）：J1 向左偏 4°，
+ *    J5 侧摆绕开主干，再由 RRT 在遮挡枝条外围绕行；
+ *  - 其余果实用径向槽位，运输时先收臂到展位（home）再从车体后方的仓口投放。
+ */
+const APPLE_APPROACH_OVERRIDES = {
+  A05: { yawOffsetDeg: 0, a4: { scan: 33, grasp: 52, pre: 52, lift: 39 } },
+  A10: { yawOffsetDeg: 0, a4: { scan: 33, grasp: 52, pre: 52, lift: 39 } },
+  A01: { yawOffsetDeg: -4, a4: { scan: 0, grasp: 60, pre: 18, lift: 23 } },
+  A08: { yawOffsetDeg: -4, a4: { scan: 0, grasp: 60, pre: 18, lift: 23 } }
+};
+
+/** 在给定底座偏航、腕部总俯仰 a4（以及由侧向偏差解出的 J5）下，让夹爪中心落到 Gp。
+ *  a4 是「手腕朝向」相对于竖直向上的角度；J5 负责吸收目标相对 J1 平面的横向偏移。 */
+function solveLateralGripPose(Gp, yaw, a4, liftHeight, roll, gripOpen = 1) {
+  const tail = CFG.B6 + CFG.C6;
+  const sx = robot.root.position.x, sy = CFG.SHOULDER_Y + liftHeight, sz = robot.root.position.z + CFG.SHOULDER_Z;
+  const ux = Math.sin(yaw), uz = Math.cos(yaw);
+  const wx = Math.cos(yaw), wz = -Math.sin(yaw);
+  const gw = (Gp.x - sx) * wx + (Gp.z - sz) * wz;
+  if (Math.abs(gw) > tail - 0.002) return null;
+  const j5 = Math.asin(clamp(-gw / tail, -1, 1));
+  if (Math.abs(j5) > CFG.JOINT_RANGE_DEG[4][1] / DEG + 1e-4) return null;
+  const s4 = Math.sin(a4), c4 = Math.cos(a4);
+  const d4x = ux * s4, d4y = c4, d4z = uz * s4;
+  const q = CFG.A5 + tail * Math.cos(j5);
+  const sxw = Gp.x - q * d4x + tail * Math.sin(j5) * wx;
+  const syw = Gp.y - q * d4y;
+  const szw = Gp.z - q * d4z + tail * Math.sin(j5) * wz;
+  const wr = (sxw - sx) * ux + (szw - sz) * uz;
+  const wh = syw - sy;
+  const D = Math.hypot(wr, wh);
+  if (D > CFG.L1 + CFG.L2 - 0.002 || D < Math.abs(CFG.L1 - CFG.L2) + 0.004) return null;
+  const j3 = Math.acos(clamp((D * D - CFG.L1 * CFG.L1 - CFG.L2 * CFG.L2) / (2 * CFG.L1 * CFG.L2), -1, 1));
+  const j2 = Math.atan2(wr, wh) - Math.atan2(CFG.L2 * Math.sin(j3), CFG.L1 + CFG.L2 * Math.cos(j3));
+  const j4 = _armAngleWrap(a4 - j2 - j3);
+  const lim = CFG.JOINT_RANGE_DEG;
+  if (j2 < lim[1][0] / DEG - 1e-4 || j2 > lim[1][1] / DEG + 1e-4) return null;
+  if (j3 < lim[2][0] / DEG - 1e-4 || j3 > lim[2][1] / DEG + 1e-4) return null;
+  if (j4 < lim[3][0] / DEG - 1e-4 || j4 > lim[3][1] / DEG + 1e-4) return null;
+  return { j1: yaw, j2, j3, j4, j5, j6: roll, g: gripOpen, reachable: true };
+}
+
+/** 某一姿态下，从腕部坐标看出去的夹爪工具轴 d5（世界单位向量）。 */
+function armToolDirection(pose) {
+  const a4 = pose.j2 + pose.j3 + pose.j4;
+  const ux = Math.sin(pose.j1), uz = Math.cos(pose.j1);
+  const wx = Math.cos(pose.j1), wz = -Math.sin(pose.j1);
+  const s4 = Math.sin(a4);
+  const d4x = ux * s4, d4y = Math.cos(a4), d4z = uz * s4;
+  const c5 = Math.cos(pose.j5), s5 = Math.sin(pose.j5);
+  return v3(c5 * d4x - s5 * wx, c5 * d4y, c5 * d4z - s5 * wz).normalize();
+}
+
 /** 高处 / 低处果实的升降台目标高度。 */
 function getAppleLift(idOrDef) {
   const def = typeof idOrDef === 'string' ? APPLE_BY_ID[idOrDef] : idOrDef;
   return def && def.zone === 'high' ? CFG.LIFT_TRAVEL : 0;
 }
 
-/** 为某一枚苹果生成完整的可达位姿集合。接近方向始终沿“肩部→果实”的径向直线；
- *  高位果实在抬升后的肩部高度求解，运输/投放位姿在低位（升降台回落 0）求解。 */
+function _armStatesNear(a, b) {
+  if (Math.abs(a.lift - b.lift) > 1e-5) return false;
+  for (const k of ['j1', 'j2', 'j3', 'j4', 'j5']) {
+    if (Math.abs(_armAngleWrap(a.pose[k] - b.pose[k])) > 1e-4) return false;
+  }
+  return true;
+}
+
+const applePlanCache = new Map();
+
+/** 为某一枚苹果生成完整的可达位姿集合 + 枝干避障路径。
+ *  大多数果实沿「肩部→果实」径向接近；被树杈/主干遮挡的果实使用
+ *  APPLE_APPROACH_OVERRIDES 的俯仰/偏航/J5 侧摆槽位，路径由 RRT-Connect 补出。 */
 function getApplePlan(id) {
   const def = APPLE_BY_ID[id];
   if (!def) throw new Error(`Unknown apple id: ${id}`);
+  const cacheKey = `${id}|${robot.root.position.x.toFixed(3)}|${robot.root.position.z.toFixed(3)}`;
+  if (applePlanCache.has(cacheKey)) return applePlanCache.get(cacheKey);
   const lift = getAppleLift(def);
   const G = v3(def.pos[0], def.pos[1], def.pos[2]);
-  const S = shoulderWorld(lift);
-  const dir = G.clone().sub(S).normalize();
-  const yaw = Math.atan2(G.x - robot.root.position.x, G.z - robot.root.position.z - CFG.SHOULDER_Z);
-  const scanG = G.clone().addScaledVector(dir, -CFG.SCAN_STANDOFF);
-  const preG = G.clone().addScaledVector(dir, -CFG.PRE_STANDOFF);
-  const liftG = G.clone().addScaledVector(dir, -CFG.LIFT_BACK);
-  liftG.y += CFG.LIFT_UP;
-  const scan = solvePointIK(scanG, dir, yaw, def.roll, 1, lift);
-  const pre = solvePointIK(preG, dir, yaw, def.roll, 1, lift);
-  const grasp = solvePointIK(G, dir, yaw, def.roll, 1, lift);
+  let yaw = Math.atan2(G.x - robot.root.position.x, G.z - robot.root.position.z - CFG.SHOULDER_Z);
+  let dir, scan, pre, grasp, liftPose;
+  const ov = APPLE_APPROACH_OVERRIDES[id] || null;
+  if (ov) {
+    yaw += ov.yawOffsetDeg / DEG;
+    const a4g = ov.a4.grasp / DEG;
+    grasp = solveLateralGripPose(G, yaw, a4g, lift, def.roll, 1);
+    if (!grasp) throw new Error(`避障接近姿态不可达：${id}`);
+    dir = armToolDirection(grasp);
+    const scanG = G.clone().addScaledVector(dir, -CFG.SCAN_STANDOFF);
+    const preG = G.clone().addScaledVector(dir, -CFG.PRE_STANDOFF);
+    const liftG = G.clone().addScaledVector(dir, -CFG.LIFT_BACK);
+    liftG.y += CFG.LIFT_UP;
+    scan = solveLateralGripPose(scanG, yaw, ov.a4.scan / DEG, lift, def.roll, 1);
+    pre = solveLateralGripPose(preG, yaw, ov.a4.pre / DEG, lift, def.roll, 1);
+    liftPose = solveLateralGripPose(liftG, yaw, ov.a4.lift / DEG, lift, def.roll, 0);
+  } else {
+    const S = shoulderWorld(lift);
+    dir = G.clone().sub(S).normalize();
+    const scanG = G.clone().addScaledVector(dir, -CFG.SCAN_STANDOFF);
+    const preG = G.clone().addScaledVector(dir, -CFG.PRE_STANDOFF);
+    const liftG = G.clone().addScaledVector(dir, -CFG.LIFT_BACK);
+    liftG.y += CFG.LIFT_UP;
+    scan = solvePointIK(scanG, dir, yaw, def.roll, 1, lift);
+    pre = solvePointIK(preG, dir, yaw, def.roll, 1, lift);
+    grasp = solvePointIK(G, dir, yaw, def.roll, 1, lift);
+    liftPose = solvePointIK(liftG, dir, yaw, def.roll, 0, lift);
+  }
+  if (!scan || !pre || !grasp || !liftPose) throw new Error(`避障接近路径不可用：${id}`);
   const graspClosed = { ...grasp, g: 0 };
-  const liftPose = solvePointIK(liftG, dir, yaw, def.roll, 0, lift);
   const bin = getBinPlan(def.quality, 0);
-  return {
+  const st = (pose, liftValue) => ({ pose: clonePose(pose), lift: liftValue });
+  const tree = def.tree;
+
+  // 接近 / 抬起：优先直连，若中间会扫过枝干则改走避障路径。
+  const scanToPre = planArmMotion(st(scan, lift), st(pre, lift), tree, id, { label: 'scan-pre' });
+  const preToGrasp = planArmMotion(st(pre, lift), st(grasp, lift), tree, id, { label: 'pre-grasp' });
+  const graspToLift = planArmMotion(st(graspClosed, lift), st(liftPose, lift), tree, id, { label: 'grasp-lift' });
+
+  // 运输：先收臂到展位，再下降升降台，最后从展位转到对应仓口上方。
+  // 收臂这一段若会扫到枝干（A05/A10），改用 RRT；后两段在展位上进行。
+  const homeAtLift = getHomePose(lift), homeAtZero = getHomePose(0);
+  let carry = [st(liftPose, lift)];
+  const carryTargets = [st(homeAtLift, lift), st(homeAtZero, 0), st(bin.above, 0)];
+  // 夹持运输时果心始终要高于仓口 + 果径 + 安全余量，不能为了绕枝干钻到车体/收集仓里。
+  const carryMinGripY = CFG.BIN_TOP + CFG.APPLE_RADIUS + 0.10;
+  let carryOK = true, carryDetour = false;
+  for (let i = 0; i < carryTargets.length; i++) {
+    const last = carry[carry.length - 1], goal = carryTargets[i];
+    if (_armStatesNear(last, goal)) continue;
+    const mm = planArmMotion(last, goal, tree, id, { label: `carry-${i}`, minGripY: carryMinGripY });
+    if (!mm) { carryOK = false; break; }
+    if (mm.detoured) carryDetour = true;
+    carry = carry.concat(mm.states.slice(1));
+  }
+  const motions = { scanToPre, preToGrasp, graspToLift };
+  const detourFlags = {
+    customApproach: !!ov,
+    scanToPre: !!(scanToPre && scanToPre.detoured),
+    preToGrasp: !!(preToGrasp && preToGrasp.detoured),
+    graspToLift: !!(graspToLift && graspToLift.detoured),
+    carry: carryDetour,
+    complete: !!(scanToPre && preToGrasp && graspToLift && carryOK)
+  };
+  const plan = {
     id, def, zone: def.zone, quality: def.quality, lift,
     G, dir, yaw, scan, pre, grasp, graspClosed, liftPose,
     above: bin.above, drop: bin.drop, binYaw: bin.yaw,
-    binCenterX: bin.centerX, binCenterZ: bin.centerZ
+    binCenterX: bin.centerX, binCenterZ: bin.centerZ,
+    scanToPreMotion: scanToPre ? scanToPre.states : null,
+    preToGraspMotion: preToGrasp ? preToGrasp.states : null,
+    graspToLiftMotion: graspToLift ? graspToLift.states : null,
+    carryMotion: carryOK ? carry : null,
+    detourFlags
   };
+  applePlanCache.set(cacheKey, plan);
+  return plan;
 }
 
 const phaseDur = CFG.PHASE_DUR;
@@ -3441,13 +4078,22 @@ const state = {
   scanToastShown: false,
   lastUIStamp: 0,
   showAnnotations: true,
-  fullToastShown: false
+  fullToastShown: false,
+  gripSensor: { closed: false, confirmed: false, confirmedAt: 0 },
+  cutter: { status: 'open', swing: 0, blade: 0, stowed: true },
+  stem: {
+    state: 'uncut', preLengthMm: STEM.PRE_LENGTH * 1000, residualLengthMm: STEM.RESIDUAL_LENGTH * 1000,
+    cutCount: 0, successCount: 0, attemptCount: 0, failureCount: 0
+  },
+  alarms: []
 };
 
 const sim = {
   plan: null,
   startPose: null,
   startLift: 0,
+  scanMotion: null,
+  scanDetoured: false,
   scanRecognized: false,
   scanProgress: 0,
   attachedFlag: false,
@@ -3465,7 +4111,12 @@ const sim = {
   homingTree: 0,
   homingKind: 'home',
   homingSpeed: CFG.HOMING_SPEED,
-  homingDuration: 0
+  homingDuration: 0,
+  cut: null,
+  appleDetached: false,
+  appleDetachDistance: 0,
+  slipHandled: false,
+  faults: { gripMissing: false, notDetached: false, stemMiss: false, cutFail: false, cameraBlocked: false, bladeTouch: false, slip: false }
 };
 state.dropEffect = null;
 state.heldAppleId = null;
@@ -3513,6 +4164,14 @@ function restoreApplesToTree() {
     rec.group.position.copy(rec.origPos);
     rec.group.quaternion.copy(rec.origQuat);
     rec.group.scale.copy(rec.origScale);
+    if (rec.stemPivot) rec.stemPivot.scale.set(1, 1, 1);
+    if (rec.stemLeaf) rec.stemLeaf.visible = true;
+    if (rec.stemUpper) {
+      rec.stemUpper.visible = false;
+      rec.stemUpper.position.set(rec.origPos.x, rec.origPos.y + STEM.CUT_Y, rec.origPos.z);
+      rec.stemUpper.quaternion.copy(rec.origQuat);
+    }
+    rec.stemState = 'uncut';
     rec.state = 'tree';
     rec.hovered = false;
   }
@@ -3522,6 +4181,12 @@ function restoreApplesToTree() {
   sim.pendingRelease = false;
   sim.attachedFlag = false;
   sim.releasedFlag = false;
+  sim.cut = null;
+  state.stem.state = 'uncut';
+  state.cutter.status = 'open';
+  state.cutter.swing = 0;
+  state.cutter.blade = 0;
+  state.cutter.stowed = true;
 }
 
 function replenishTree() {
@@ -3601,10 +4266,22 @@ function enterScan(id, opts = {}) {
   sim.plan = plan;
   sim.startPose = clonePose(state.pose);
   sim.startLift = state.liftH;
+  const startState = { pose: clonePose(state.pose), lift: state.liftH };
+  const goalState = { pose: clonePose(plan.scan), lift: plan.lift };
+  const scanMotion = planArmMotion(startState, goalState, plan.def.tree, id, { label: 'scan-' + id, timeLimit: 4200 });
+  sim.scanMotion = scanMotion ? scanMotion.states : [startState, goalState];
+  sim.scanDetoured = !!(scanMotion && scanMotion.detoured);
   state.currentTargetId = id;
   state.selectedId = id;
   state.phase = 'SCAN';
   state.phaseT = 0;
+  state.gripSensor.closed = false;
+  state.gripSensor.confirmed = false;
+  state.gripSensor.confirmedAt = 0;
+  state.stem.state = 'uncut';
+  state.cutter.status = 'open';
+  sim.cut = null;
+  sim.appleDetached = false;
   sim.scanProgress = 0;
   sim.scanRecognized = false;
   sim.attachedFlag = false;
@@ -3624,13 +4301,209 @@ function enterPosition() {
 function enterGrasp() {
   state.phase = 'GRASP'; state.phaseT = 0;
   sim.attachedFlag = false; sim.pendingAttach = false;
+  state.gripSensor.closed = false;
+  state.gripSensor.confirmed = false;
 }
 function enterTransport() {
   state.phase = 'TRANSPORT'; state.phaseT = 0;
+  sim.cut = null;
+  state.cutter.status = 'open';
+  state.cutter.swing = 0;
+  state.cutter.blade = 0;
+  state.cutter.stowed = true;
 }
 function enterDrop() {
   state.phase = 'DROP'; state.phaseT = 0;
   sim.releasedFlag = false; sim.pendingRelease = false;
+}
+
+const CUT_GATE_MESSAGES = {
+  grip: '夹爪未夹住苹果 · 剪刀保持收起，禁止剪切',
+  detached: '苹果尚未脱离树枝 · 不执行剪柄',
+  stem: '果柄未进入刀口 · 请重新定位',
+  blade: '剪刀会碰到苹果主体 · 已阻止剪切',
+  camera: '剪刀遮挡镜头 · 已阻止剪切'
+};
+
+function enterCut() {
+  state.phase = 'CUT'; state.phaseT = 0;
+  const rec = state.heldAppleId ? appleById[state.heldAppleId] : null;
+  state.cutter.status = 'open';
+  state.cutter.swing = 0; state.cutter.blade = 0; state.cutter.stowed = true;
+  state.stem.state = 'uncut';
+  sim.cut = {
+    appleId: rec ? rec.id : null, gate: null, gatePassed: false, halted: false,
+    eventDone: false, attemptCounted: false, swing: 0, blade: 0, reason: ''
+  };
+  // 进入剪柄前，让苹果稳定对齐夹爪工具轴：果心不动，果柄轴与 +Y 对齐。
+  if (rec && rec.group.parent === robot.arm.heldAnchor) {
+    rec.group.position.set(0, 0, 0);
+    rec.group.quaternion.identity();
+  }
+  // 用 liftPose 的完整世界矩阵进行门禁计算（此刻 GRASP 已走到终点）。
+  if (sim.plan) {
+    state.liftH = sim.plan.lift;
+    state.pose = clonePose(sim.plan.liftPose);
+    applyLiftVisual(state.liftH);
+    applyArmPoseLocal(state.pose);
+    robot.root.updateMatrixWorld(true);
+  }
+  const gate = rec ? computeCutGate(rec) : {
+    gripConfirmed: false, appleDetached: false, stemInJaw: false,
+    bladeClearsApple: false, cameraClear: false, pass: false, reason: 'grip'
+  };
+  sim.cut.gate = gate;
+  sim.cut.gatePassed = gate.pass;
+  if (!gate.pass) {
+    sim.cut.halted = true;
+    sim.cut.reason = gate.reason;
+    state.runState = 'paused';
+    state.alarms.push({
+      code: 'CUT_INTERLOCK', reason: gate.reason, appleId: rec ? rec.id : null,
+      phase: state.phase, simTime: state.simTime, detail: CUT_GATE_MESSAGES[gate.reason] || '剪柄联锁'
+    });
+    toast(CUT_GATE_MESSAGES[gate.reason] || '剪柄联锁触发 · 剪刀保持收起', 'warn', 3600);
+  } else {
+    toast('已摘下并夹稳苹果 · 剪柄剪刀摆出，开始剪切', 'info', 1800);
+  }
+  updateUI(true);
+}
+
+/** 剪柄门禁：五项全部为真才允许剪刀从收起位摆出。 */
+function computeCutGate(rec) {
+  const gate = {
+    gripConfirmed: false, appleDetached: false, stemInJaw: false,
+    bladeClearsApple: false, cameraClear: false, pass: false, reason: ''
+  };
+  const heldParent = rec.group.parent === robot.arm.heldAnchor;
+  gate.gripConfirmed = !!(
+    state.gripSensor.confirmed && state.heldAppleId === rec.id && rec.state === 'held'
+    && sim.attachedFlag && heldParent && !sim.faults.gripMissing
+  );
+  const nowPos = rec.group.getWorldPosition(new THREE.Vector3());
+  sim.appleDetachDistance = nowPos.distanceTo(rec.origPos);
+  sim.appleDetached = heldParent && sim.appleDetachDistance > 0.03;
+  gate.appleDetached = sim.appleDetached && !sim.faults.notDetached;
+
+  const qIdentity = new THREE.Quaternion();
+  const alignErr = rec.group.quaternion.angleTo(qIdentity);
+  const cutWorld = rec.group.localToWorld(new THREE.Vector3(0, STEM.CUT_Y, 0));
+  const targetY = CFG.B6 + CFG.C6 + STEM.CUT_Y;
+  const targetWorld = robot.arm.wristYaw.localToWorld(new THREE.Vector3(0, targetY, 0));
+  gate.stemInJaw = !sim.faults.stemMiss && alignErr < 0.02 && cutWorld.distanceTo(targetWorld) < 0.012;
+
+  // 刀片最低点与苹果顶部（车削轮廓顶端 0.81R）之间的真实净空。
+  const bladeLowY = STEM.CUT_Y - 0.0002 - CUTTER.BLADE_THICKNESS / 2;
+  gate.bladeClearsApple = !sim.faults.bladeTouch && alignErr < 0.02
+    && bladeLowY > 0.81 * CFG.APPLE_RADIUS + 0.0004;
+
+  // 收起位与剪口目标都不得进入相机主视锥中心 ±18° 范围。
+  const lens = robot.arm.cameraLensMark.getWorldPosition(new THREE.Vector3());
+  const camQ = robot.arm.cameraGroup.getWorldQuaternion(new THREE.Quaternion());
+  const fwd = new THREE.Vector3(0, 1, 0).applyQuaternion(camQ).normalize();
+  const samples = [
+    targetWorld,
+    robot.arm.cutterHead.getWorldPosition(new THREE.Vector3()),
+    robot.arm.cutterPivot.localToWorld(new THREE.Vector3(CUTTER.BOOM_XY * 0.5, 0, CUTTER.HEAD_Z * 0.5)),
+    robot.arm.wristYaw.localToWorld(new THREE.Vector3(-0.05, targetY, 0)),
+    robot.arm.wristYaw.localToWorld(new THREE.Vector3(0.05, targetY, 0)),
+    robot.arm.wristYaw.localToWorld(new THREE.Vector3(0, targetY, -0.025)),
+    robot.arm.wristYaw.localToWorld(new THREE.Vector3(0, targetY, 0.025))
+  ];
+  let blocked = false;
+  for (const p of samples) {
+    const d = p.clone().sub(lens);
+    const len = d.length();
+    if (len > 1e-5 && d.dot(fwd) > 0) {
+      const ang = Math.acos(clamp(d.dot(fwd) / len, -1, 1));
+      if (ang < 18 * Math.PI / 180) blocked = true;
+    }
+  }
+  gate.cameraClear = !blocked && !sim.faults.cameraBlocked;
+
+  if (!gate.gripConfirmed) gate.reason = 'grip';
+  else if (!gate.appleDetached) gate.reason = 'detached';
+  else if (!gate.stemInJaw) gate.reason = 'stem';
+  else if (!gate.bladeClearsApple) gate.reason = 'blade';
+  else if (!gate.cameraClear) gate.reason = 'camera';
+  gate.pass = gate.gripConfirmed && gate.appleDetached && gate.stemInJaw
+    && gate.bladeClearsApple && gate.cameraClear;
+  return gate;
+}
+
+/** 剪切事件：苹果侧果柄缩至 2.5 mm，树侧残桩留在原枝位。 */
+function performStemCut(rec) {
+  if (!rec || rec.stemState === 'cut') return;
+  rec.stemPivot.scale.y = STEM.RESIDUAL_LENGTH / STEM.PRE_LENGTH;
+  rec.stemLeaf.visible = false;
+  if (rec.stemUpper) rec.stemUpper.visible = true;
+  rec.stemState = 'cut';
+  state.stem.state = 'cut';
+  state.stem.cutCount++;
+  state.stem.successCount++;
+  if (sim.cut) sim.cut.eventDone = true;
+  state.cutter.status = 'closed';
+  toast(`果柄已剪断 · 残留 ${state.stem.residualLengthMm.toFixed(1)} mm`, 'info', 1900);
+}
+
+function failStemCut(rec, reason = 'cutFail') {
+  if (!sim.cut) return;
+  state.stem.failureCount++;
+  state.stem.state = 'uncut';
+  sim.cut.halted = true;
+  sim.cut.reason = reason;
+  state.cutter.status = 'closed';
+  state.runState = 'paused';
+  state.alarms.push({
+    code: 'CUT_FAILED', reason, appleId: rec ? rec.id : state.heldAppleId,
+    phase: state.phase, simTime: state.simTime, detail: '剪刀闭合后未检测到果柄断开'
+  });
+  toast('剪切失败 · 未检测到果柄断开 · 已暂停转运', 'error', 3600);
+  updateUI(true);
+}
+
+/** CUT 阶段内的定量事件：刀片开始闭合时记一次尝试，闭合到位时验证/执行剪断。 */
+function updateCutPhase() {
+  const c = sim.cut;
+  if (!c || c.halted) return;
+  const t = state.phaseT;
+  const rec = c.appleId ? appleById[c.appleId] : null;
+  if (t >= CUTTER.CLOSE_START && !c.attemptCounted) {
+    c.attemptCounted = true;
+    state.stem.attemptCount++;
+    state.stem.state = 'cutting';
+  }
+  if (t >= CUTTER.CLOSE_END && !c.eventDone) {
+    if (sim.faults.cutFail) failStemCut(rec, 'cutFail');
+    else if (c.gatePassed) performStemCut(rec);
+  }
+}
+
+/** 转运中夹持丢失：冻结流程、停止投放、记录异常；苹果落到地面，不进入任一收集仓。 */
+function handleTransportSlip(rec) {
+  if (!rec || sim.slipHandled) return;
+  sim.slipHandled = true;
+  world.updateMatrixWorld(true);
+  effectsLayer.attach(rec.group);
+  const p = rec.group.position.clone();
+  rec.group.position.set(p.x, CFG.APPLE_RADIUS + 0.008, p.z);
+  rec.group.visible = true;
+  rec.state = 'lost';
+  state.heldAppleId = null;
+  state.dropEffect = null;
+  sim.attachedFlag = false;
+  sim.appleDetached = false;
+  state.gripSensor.closed = false;
+  state.gripSensor.confirmed = false;
+  state.cutter.status = 'open';
+  state.cutter.swing = 0; state.cutter.blade = 0; state.cutter.stowed = true;
+  state.runState = 'paused';
+  state.alarms.push({
+    code: 'TRANSPORT_SLIP', appleId: rec.id, phase: state.phase, simTime: state.simTime,
+    detail: '转运过程中苹果脱落，已停止投放并记录异常', position: { x: p.x, y: p.y, z: p.z }
+  });
+  toast('转运异常 · 苹果脱落，已停止投放并记录异常', 'error', 3600);
+  updateUI(true);
 }
 
 function attachPendingApple() {
@@ -3644,6 +4517,11 @@ function attachPendingApple() {
   rec.group.visible = true;
   rec.state = 'held';
   state.heldAppleId = rec.id;
+  state.gripSensor.closed = true;
+  state.gripSensor.confirmed = true;
+  state.gripSensor.confirmedAt = state.simTime;
+  sim.appleDetached = false;
+  sim.appleDetachDistance = 0;
   onGraspQualityConfirmed(rec);
 }
 
@@ -3651,6 +4529,9 @@ function releasePendingApple() {
   sim.pendingRelease = false;
   const rec = state.heldAppleId ? appleById[state.heldAppleId] : null;
   state.heldAppleId = null;
+  state.gripSensor.closed = false;
+  state.gripSensor.confirmed = false;
+  sim.appleDetached = false;
   if (!rec) return;
   world.updateMatrixWorld(true);
   effectsLayer.attach(rec.group);
@@ -3732,12 +4613,9 @@ function predictNextTarget() {
   if (nextId) {
     const nextRec = appleById[nextId];
     nextTree = nextRec.def.tree;
-    if (nextTree === state.station) {
-      const plan = getApplePlan(nextId);
-      pose = plan.scan; lift = plan.lift;
-    } else {
-      needsTravel = true; // 先在复位阶段回展示位，再由 HOMING 自动转场
-    }
+    // 复位固定收到展位（home, lift 0）：下一轮 SCAN 再按避障路径伸向目标，
+    // 不再从仓口跨过树冠直接切到下一枚果实的扫描位。
+    needsTravel = nextTree !== state.station;
   }
   return { nextId, refill, source, pose: clonePose(pose), lift, previewId, nextTree, needsTravel };
 }
@@ -3836,16 +4714,23 @@ function evaluatePhasePose() {
   switch (state.phase) {
     case 'SCAN': {
       const arrive = easeInOut(clamp01(t / 0.24));
-      let out = lerpPose(sim.startPose, p.scan, arrive);
+      const scanMotion = sim.scanMotion && sim.scanMotion.length
+        ? sim.scanMotion
+        : [{ pose: clonePose(sim.startPose), lift: sim.startLift }, { pose: clonePose(p.scan), lift: p.lift }];
+      const scanState = sampleArmMotion(scanMotion, arrive);
+      let out = clonePose(scanState.pose);
+      state.liftH = scanState.lift;
       const scanStart = 0.10, scanEnd = 0.87;
       const sp = clamp01((t - scanStart) / (scanEnd - scanStart));
       sim.scanProgress = sp;
       if (arrive >= 1 && sp > 0 && sp < 1) {
         const remain = 1 - sp;
-        out.j1 = p.scan.j1 + Math.sin(sp * Math.PI * 3) * 0.016 * remain;
-        out.j2 = p.scan.j2 + Math.sin(sp * Math.PI * 2) * 0.005 * remain;
-        out.j5 = p.scan.j5 + Math.sin(sp * Math.PI * 2) * 0.055 * remain;
-        out.j6 = p.scan.j6 + Math.sin(sp * Math.PI) * 0.095 * remain;
+        // 避障接近的扫描位离枝条较近，不再叠加额外的关节自检摆动，保持净空。
+        const sw = (p.detourFlags && p.detourFlags.customApproach) ? 0 : 1;
+        out.j1 = p.scan.j1 + Math.sin(sp * Math.PI * 3) * 0.016 * remain * sw;
+        out.j2 = p.scan.j2 + Math.sin(sp * Math.PI * 2) * 0.005 * remain * sw;
+        out.j5 = p.scan.j5 + Math.sin(sp * Math.PI * 2) * 0.055 * remain * sw;
+        out.j6 = p.scan.j6 + Math.sin(sp * Math.PI) * 0.095 * remain * sw;
       }
       const recognized = sp >= 0.63;
       if (recognized && !sim.scanRecognized) {
@@ -3861,14 +4746,21 @@ function evaluatePhasePose() {
     }
     case 'POSITION': {
       let out;
-      if (t < 0.66) out = lerpPose(p.scan, p.pre, easeInOut(t / 0.66));
-      else out = lerpPose(p.pre, p.grasp, easeInOut((t - 0.66) / 0.34));
+      state.liftH = p.lift;
+      if (t < 0.66) {
+        const motion = p.scanToPreMotion || [{ pose: clonePose(p.scan), lift: p.lift }, { pose: clonePose(p.pre), lift: p.lift }];
+        out = sampleArmMotion(motion, easeInOut(t / 0.66)).pose;
+      } else {
+        const motion = p.preToGraspMotion || [{ pose: clonePose(p.pre), lift: p.lift }, { pose: clonePose(p.grasp), lift: p.lift }];
+        out = sampleArmMotion(motion, easeInOut((t - 0.66) / 0.34)).pose;
+      }
       out.g = 1;
       if (t >= 1) enterGrasp();
       return out;
     }
     case 'GRASP': {
       let out;
+      state.liftH = p.lift;
       if (t < CFG.CLOSE_T) {
         out = clonePose(p.grasp);
         out.g = 1 - easeInOut(t / CFG.CLOSE_T);
@@ -3876,25 +4768,63 @@ function evaluatePhasePose() {
         out = clonePose(p.graspClosed);
         out.g = 0;
       } else {
-        out = lerpPose(p.graspClosed, p.liftPose, easeInOut((t - CFG.HOLD_T) / (1 - CFG.HOLD_T)));
+        const motion = p.graspToLiftMotion || [{ pose: clonePose(p.graspClosed), lift: p.lift }, { pose: clonePose(p.liftPose), lift: p.lift }];
+        out = sampleArmMotion(motion, easeInOut((t - CFG.HOLD_T) / (1 - CFG.HOLD_T))).pose;
         out.g = 0;
       }
       if (t >= CFG.CLOSE_T && !sim.attachedFlag) {
         sim.attachedFlag = true;
         sim.pendingAttach = true;
       }
-      if (t >= 1) enterTransport();
+      if (t >= 1) enterCut();
+      return out;
+    }
+    case 'CUT': {
+      state.liftH = p.lift;
+      const out = clonePose(p.liftPose);
+      out.g = 0;
+      const c = sim.cut;
+      if (c && !c.halted) {
+        let swing = 0, blade = 0, status = 'open';
+        if (t < CUTTER.DEPLOY_END) {
+          swing = easeInOut(clamp01(t / CUTTER.DEPLOY_END));
+          status = 'open';
+        } else if (t < CUTTER.CLOSE_START) {
+          swing = 1; status = 'open';
+        } else if (t < CUTTER.CLOSE_END) {
+          swing = 1;
+          blade = easeInOut((t - CUTTER.CLOSE_START) / (CUTTER.CLOSE_END - CUTTER.CLOSE_START));
+          status = 'cutting';
+        } else if (t < CUTTER.RETRACT_START) {
+          swing = 1; blade = 1; status = 'closed';
+        } else {
+          const k = easeInOut((t - CUTTER.RETRACT_START) / (1 - CUTTER.RETRACT_START));
+          swing = 1 - k; blade = 1 - k; status = 'reset';
+        }
+        c.swing = swing; c.blade = blade;
+        state.cutter.swing = swing; state.cutter.blade = blade;
+        state.cutter.status = status; state.cutter.stowed = swing < 0.01;
+        if (t >= 1 && c.eventDone) enterTransport();
+      }
       return out;
     }
     case 'TRANSPORT': {
       let out;
-      if (t < 0.72) out = lerpPose(p.liftPose, p.above, easeInOut(t / 0.72));
-      else out = lerpPose(p.above, p.drop, easeInOut((t - 0.72) / 0.28));
+      if (t < 0.72) {
+        const motion = p.carryMotion || [{ pose: clonePose(p.liftPose), lift: p.lift }, { pose: clonePose(p.above), lift: 0 }];
+        const carryState = sampleArmMotion(motion, easeInOut(t / 0.72));
+        out = clonePose(carryState.pose);
+        state.liftH = carryState.lift;
+      } else {
+        out = lerpPose(p.above, p.drop, easeInOut((t - 0.72) / 0.28));
+        state.liftH = 0;
+      }
       out.g = 0;
       if (t >= 1) enterDrop();
       return out;
     }
     case 'DROP': {
+      state.liftH = 0;
       const out = clonePose(p.drop);
       out.g = easeOut(clamp01(t / CFG.RELEASE_T));
       if (t >= CFG.RELEASE_T && !sim.releasedFlag) {
@@ -3904,6 +4834,7 @@ function evaluatePhasePose() {
       return out;
     }
     case 'RESET': {
+      state.liftH = 0;
       let out;
       if (t < 0.48) out = lerpPose(sim.resetStartPose, sim.plan.above, easeInOut(t / 0.48));
       else out = lerpPose(sim.plan.above, sim.resetTargetPose, easeInOut((t - 0.48) / 0.52));
@@ -3979,11 +4910,6 @@ function stepSimulationCore(dtReal) {
       const ph = state.phase;
       state.phaseT = Math.min(1, state.phaseT + dt / dur);
       const tNow = state.phaseT;
-      if (ph === 'SCAN') state.liftH = lerp(sim.startLift, sim.plan.lift, easeInOut(clamp01(tNow / 0.24)));
-      else if (ph === 'POSITION' || ph === 'GRASP') state.liftH = sim.plan.lift;
-      else if (ph === 'TRANSPORT') state.liftH = lerp(sim.plan.lift, 0, easeInOut(clamp01(tNow / 0.72)));
-      else if (ph === 'DROP') state.liftH = 0;
-      else if (ph === 'RESET') state.liftH = lerp(0, sim.resetTargetLift, easeInOut(clamp01((tNow - 0.48) / 0.52)));
       const out = evaluatePhasePose();
       state.pose = out;
     }
@@ -3992,6 +4918,17 @@ function stepSimulationCore(dtReal) {
     robot.root.updateMatrixWorld(true);
     if (sim.pendingAttach) attachPendingApple();
     if (sim.pendingRelease) releasePendingApple();
+    // 夹持后把苹果姿态平滑对齐到夹爪工具轴：果心不动，果柄朝向 +Y。
+    if (state.heldAppleId && sim.attachedFlag) {
+      const heldRec = appleById[state.heldAppleId];
+      if (heldRec && heldRec.group.parent === robot.arm.heldAnchor) {
+        heldRec.group.quaternion.slerp(_IDENTITY_Q, 1 - Math.exp(-16 * dt));
+      }
+    }
+    if (state.phase === 'CUT') updateCutPhase();
+    if (state.phase === 'TRANSPORT' && sim.faults.slip && state.heldAppleId) {
+      handleTransportSlip(appleById[state.heldAppleId]);
+    }
     updateDropEffect(dt);
     if (state.phase === 'DROP' && state.phaseT >= 1 && state.dropEffect && state.dropEffect.settled) {
       enterReset();
@@ -4042,13 +4979,25 @@ function stepIdleReal(dt) {
   if (sim.idleMotion) {
     sim.idleMotion.t = Math.min(1, sim.idleMotion.t + dt / sim.idleMotion.dur);
     const ie = easeInOut(sim.idleMotion.t);
-    state.pose = lerpPose(sim.idleMotion.from, sim.idleMotion.to, ie);
-    if (sim.idleMotion.liftFrom !== undefined) {
-      state.liftH = lerp(sim.idleMotion.liftFrom, sim.idleMotion.liftTo ?? 0, ie);
+    if (sim.idleMotion.route) {
+      const st = sampleArmMotion(sim.idleMotion.route, ie);
+      state.pose = st.pose;
+      state.liftH = st.lift;
+    } else {
+      state.pose = lerpPose(sim.idleMotion.from, sim.idleMotion.to, ie);
+      if (sim.idleMotion.liftFrom !== undefined) {
+        state.liftH = lerp(sim.idleMotion.liftFrom, sim.idleMotion.liftTo ?? 0, ie);
+      }
     }
     if (sim.idleMotion.t >= 1) {
-      state.pose = clonePose(sim.idleMotion.to);
-      if (sim.idleMotion.liftTo !== undefined) state.liftH = sim.idleMotion.liftTo;
+      if (sim.idleMotion.route) {
+        const st = sampleArmMotion(sim.idleMotion.route, 1);
+        state.pose = clonePose(st.pose);
+        state.liftH = st.lift;
+      } else {
+        state.pose = clonePose(sim.idleMotion.to);
+        if (sim.idleMotion.liftTo !== undefined) state.liftH = sim.idleMotion.liftTo;
+      }
       sim.idleMotion = null;
     }
   }
@@ -4142,8 +5091,16 @@ function resetSimulation(userAction = true) {
   state.drive.active = false; state.drive.returning = false; state.drive.dir = -1;
   state.trackSpeed = 0; state.trackDir = 'idle'; state.trackMode = 'parked';
   state.simTime = 0;
+  state.gripSensor.closed = false; state.gripSensor.confirmed = false; state.gripSensor.confirmedAt = 0;
+  state.cutter.status = 'open'; state.cutter.swing = 0; state.cutter.blade = 0; state.cutter.stowed = true;
+  state.stem.state = 'uncut'; state.stem.cutCount = 0; state.stem.successCount = 0;
+  state.stem.attemptCount = 0; state.stem.failureCount = 0;
+  state.alarms = [];
+  sim.cut = null; sim.appleDetached = false; sim.appleDetachDistance = 0; sim.slipHandled = false;
+  for (const k of Object.keys(sim.faults)) sim.faults[k] = false;
   robot.tracks.phase = 0;
   sim.plan = null; sim.idleMotion = null; sim.resetPlan = null; sim.scanProgress = 0; sim.scanRecognized = false;
+  sim.scanMotion = null; sim.startPose = null; sim.scanDetoured = false;
   sim.startLift = 0; sim.resetTargetLift = 0;
   sim.resetStartPose = null; sim.resetTargetPose = null; sim.pendingTargetId = null;
   sim.homingFromZ = 0; sim.homingTargetZ = 0; sim.homingTree = 0; sim.homingKind = 'home'; sim.homingSpeed = CFG.HOMING_SPEED; sim.homingDuration = 0;
@@ -4183,7 +5140,11 @@ function chooseApple(id) {
     state.manualQueue = null;
     if (rec.def.tree === state.station) {
       sim.plan = getApplePlan(id);
+      const startState = { pose: clonePose(state.pose), lift: state.liftH };
+      const goalState = { pose: clonePose(sim.plan.scan), lift: sim.plan.lift };
+      const idleMotion = planArmMotion(startState, goalState, rec.def.tree, id, { label: 'idle-' + id, timeLimit: 2600 });
       sim.idleMotion = {
+        route: idleMotion ? idleMotion.states : [startState, goalState],
         from: clonePose(state.pose), to: clonePose(sim.plan.scan),
         liftFrom: state.liftH, liftTo: sim.plan.lift,
         t: 0, dur: prefersReducedMotion ? 0.001 : 0.62
@@ -5007,23 +5968,34 @@ function buildLocalTelemetry() {
   } else {
     const ph = PHASE_BY_CODE[state.phase] || { index: 0, name: '采摘', code: state.phase };
     step = ph.index; label = ph.name; progress = state.phaseT; phaseCode = ph.code;
+    const detour = (sim.plan && sim.plan.detourFlags) || {};
     switch (state.phase) {
       case 'SCAN':
         detail = sim.scanRecognized
           ? `识别成功 · ${qualityLabel}，待抓取复检`
           : `${zoneLabel}果 · ${(sim.plan && sim.plan.lift > 0.01) ? '升降台 +200 mm' : '升降台 0 mm'} · 视觉扫描`;
+        if (sim.scanDetoured || detour.customApproach) detail = '避障接近 · ' + detail;
         break;
       case 'POSITION':
         detail = state.phaseT < 0.66
           ? `${zoneLabel}果 · 夹爪张开前往预抓取位`
           : `${zoneLabel}果 · 沿接近轴平稳逼近`;
+        if ((state.phaseT < 0.66 ? detour.scanToPre : detour.preToGrasp) || detour.customApproach) detail = '避障定位 · ' + detail;
         break;
       case 'GRASP':
         detail = state.phaseT < CFG.CLOSE_T ? '夹爪闭合 · 柔性指垫包覆果实'
           : state.phaseT < CFG.HOLD_T ? `抓取完成 · ${qualityLabel} → ${binName}` : '抬升果实 · 脱离枝头';
         break;
+      case 'CUT':
+        if (state.phaseT < CUTTER.DEPLOY_END) detail = '侧置剪刀摆出 · 刀片张开，接近果柄';
+        else if (state.phaseT < CUTTER.CLOSE_START) detail = '剪口对位 · 检查夹持、离枝与镜头视锥';
+        else if (state.phaseT < CUTTER.CLOSE_END) detail = '双刃闭合 · 剪切果柄中';
+        else if (state.phaseT < CUTTER.RETRACT_START) detail = '剪切完成 · 果柄残留 2.5 mm';
+        else detail = '剪刀折回收起位 · 准备转运';
+        break;
       case 'TRANSPORT':
         detail = state.phaseT < 0.72 ? `回转运输 · 送往${binName}` : '升降台回落 · 对准仓口投放位';
+        if (detour.carry) detail = '避障转运 · ' + detail;
         break;
       case 'DROP':
         detail = state.phaseT < CFG.RELEASE_T ? '夹爪三指同步张开 · 释放果实'
@@ -5042,6 +6014,10 @@ function buildLocalTelemetry() {
   let queuedText = null;
   if (queued) queuedText = `T0${queued.def.tree + 1} · ${queued.def.no} · ${queued.def.variety} · ${queued.def.zone === 'high' ? '高位' : '低位'}${queued.def.quality === 'good' ? '好果' : '坏果'}`;
   const track = localTrackUi();
+  const cutterLabel = { open: '张开', cutting: '剪切中', closed: '闭合', reset: '复位' }[state.cutter.status] || '张开';
+  const stemLabel = { uncut: '未剪切', cutting: '剪切中', cut: '已剪断' }[state.stem.state] || '未剪切';
+  const successRate = state.stem.attemptCount > 0
+    ? +(state.stem.successCount * 100 / state.stem.attemptCount).toFixed(1) : null;
 
   let hudMode = 'SIM · AUTO';
   if (state.runState === 'paused') hudMode = 'SIM · PAUSED';
@@ -5050,6 +6026,17 @@ function buildLocalTelemetry() {
     source: 'sim', ts: Date.now(),
     joints: degs, tcp,
     gripper: { opening: g, code: gripCode, label: gripLabel, pillClass: gripPill },
+    cutter: {
+      state: state.cutter.status, label: cutterLabel, swing: state.cutter.swing,
+      blade: state.cutter.blade, stowed: state.cutter.stowed, phaseLabel: label
+    },
+    stem: {
+      state: state.stem.state, label: stemLabel,
+      preLengthMm: state.stem.preLengthMm, residualLengthMm: state.stem.residualLengthMm,
+      cutCount: state.stem.cutCount, attemptCount: state.stem.attemptCount,
+      successCount: state.stem.successCount, failureCount: state.stem.failureCount,
+      successRate
+    },
     harvest: {
       code: phaseCode, step, label, detail, progress, targetId: rec ? rec.id : null, targetText,
       queuedText, harvested: state.collected, capacity: CFG.CAPACITY, isIdle: state.phase === 'IDLE',
@@ -5135,6 +6122,18 @@ function renderTelemetry(t) {
   $('gripBar').style.background = g.pillClass === 'is-red' ? 'var(--red)' : g.pillClass === 'is-blue' ? 'var(--blue)' : 'var(--forest-3)';
   $('gripStatus').textContent = g.label;
   $('gripPill').className = `pill ${g.pillClass}`;
+  // 果柄剪切机构：剪刀 / 果柄 / 剪前剪后长度 / 次数与成功率
+  const ct = t.cutter || { state: 'open', label: '张开', phaseLabel: t.harvest ? t.harvest.label : '待机' };
+  const st = t.stem || { state: 'uncut', label: '未剪切', preLengthMm: 32, residualLengthMm: 2.5, cutCount: 0, successRate: null };
+  $('cutterStatus').textContent = ct.label;
+  $('cutterPill').className = `pill ${{ open: 'is-green', cutting: 'is-blue', closed: 'is-amber', reset: 'is-gray' }[ct.state] || 'is-gray'}`;
+  $('stemStatus').textContent = st.label;
+  $('stemPill').className = `pill ${{ uncut: 'is-gray', cutting: 'is-blue', cut: 'is-green' }[st.state] || 'is-gray'}`;
+  $('stemPreLen').textContent = `${Number(st.preLengthMm).toFixed(1)} mm`;
+  $('stemResidualLen').textContent = `${Number(st.residualLengthMm).toFixed(1)} mm`;
+  $('cutCount').textContent = String(st.cutCount ?? 0);
+  $('cutSuccessRate').textContent = st.successRate == null ? '—' : `${Number(st.successRate).toFixed(1)}%`;
+  $('cutPhase').textContent = ct.phaseLabel || (t.harvest ? t.harvest.label : '待机');
   // dual-bin harvest counts
   renderHarvestDisplay(t.harvest);
   // HUD
@@ -5180,9 +6179,9 @@ function renderTelemetry(t) {
     const active = h.step != null && i === h.step;
     el.classList.toggle('is-active', active);
     el.classList.toggle('is-done', h.step != null && i < h.step);
-    el.classList.toggle('is-blue', active && (t.source === 'remote' || h.step === 3 || h.step === 4));
+    el.classList.toggle('is-blue', active && (t.source === 'remote' || h.code === 'TRANSPORT' || h.code === 'DROP'));
   }
-  $('railFill').style.width = h.step == null ? '0%' : `${clamp(((h.step + clamp01(h.progress)) / 6) * 100, 0, 100).toFixed(1)}%`;
+  $('railFill').style.width = h.step == null ? '0%' : `${clamp(((h.step + clamp01(h.progress)) / Math.max(1, steps.length)) * 100, 0, 100).toFixed(1)}%`;
   // bottom speed
   $('bottomSpeed').textContent = `${state.speed.toFixed(2)}×`;
   // track
@@ -6046,6 +7045,12 @@ function twinSnapshot() {
     remotePose: poseSnapshotDegrees(remote.pose),
     tcp: { x: +t.tcp.x.toFixed(4), y: +t.tcp.y.toFixed(4), z: +t.tcp.z.toFixed(4) },
     gripper: t.gripper,
+    cutter: t.cutter ? { ...t.cutter } : null,
+    stem: t.stem ? { ...t.stem } : null,
+    gripSensor: { closed: state.gripSensor.closed, confirmed: state.gripSensor.confirmed, confirmedAt: state.gripSensor.confirmedAt },
+    cutGate: sim.cut ? { ...sim.cut.gate } : null,
+    cutHalted: !!(sim.cut && sim.cut.halted),
+    alarms: state.alarms.slice(-12),
     harvest: { ...t.harvest },
     track: { ...t.track },
     hudMode: t.hudMode,
@@ -6060,6 +7065,7 @@ function twinSnapshot() {
     driveActive: state.drive.active,
     driveReturning: state.drive.returning,
     scan: { progress: +sim.scanProgress.toFixed(3), recognized: !!sim.scanRecognized },
+    avoidance: sim.plan ? { ...sim.plan.detourFlags, scanDetoured: !!sim.scanDetoured } : null,
     camera: orbit.getState(),
     showAnnotations: state.showAnnotations,
     remote: {
@@ -6088,6 +7094,10 @@ function twinSnapshot() {
       j1: $('j1v').textContent, j2: $('j2v').textContent, j3: $('j3v').textContent,
       j4: $('j4v').textContent, j5: $('j5v').textContent, j6: $('j6v').textContent,
       tcpX: $('tcpX').textContent, tcpY: $('tcpY').textContent, tcpZ: $('tcpZ').textContent,
+      cutterStatus: $('cutterStatus').textContent, stemStatus: $('stemStatus').textContent,
+      stemPreLen: $('stemPreLen').textContent, stemResidualLen: $('stemResidualLen').textContent,
+      cutCount: $('cutCount').textContent, cutSuccessRate: $('cutSuccessRate').textContent,
+      cutPhase: $('cutPhase').textContent,
       visionVisible: !$('visionOverlay').classList.contains('is-hidden'),
       modalOpen: $('wsDialog').open
     },
@@ -6132,6 +7142,12 @@ window.appleTwin = {
   projectApple: projectAppleToClient,
   connectWebSocket(url) { return connectRemote(url); },
   disconnectWebSocket() { disconnectRemote(); return true; },
+  injectFault(input = {}) {
+    const f = typeof input === 'string' ? { [input]: true } : input;
+    for (const k of Object.keys(sim.faults)) if (k in f) sim.faults[k] = !!f[k];
+    return { ...sim.faults };
+  },
+  clearFaults() { for (const k of Object.keys(sim.faults)) sim.faults[k] = false; return { ...sim.faults }; },
   advance(seconds, step = 1 / 60, render = true) {
     // 仅用于演示联调 / 自动化测试：同步推进本地模拟时间轴（远程接管时无效）
     if (remote.active) return twinSnapshot();
@@ -6153,7 +7169,7 @@ window.appleTwin = {
     }
     return twinSnapshot();
   },
-  _internals: { THREE, state, sim, remote, robot, apples, appleById, orbit, camera, renderer, scene, CFG, BINS, BIN_SLOTS, TREES, orchard, getApplePlan, getHomePose, applyArmPoseLocal, applyLiftVisual, normalizeRemoteMessage, composeRemoteTelemetry, updateDropEffect }
+  _internals: { THREE, state, sim, remote, robot, apples, appleById, orbit, camera, renderer, scene, CFG, STEM, CUTTER, BINS, BIN_SLOTS, TREES, orchard, getApplePlan, getHomePose, applyArmPoseLocal, applyLiftVisual, applyCutterVisual, normalizeRemoteMessage, composeRemoteTelemetry, updateDropEffect, poseTreeCollision, armCollisionProbe, armGripPoint, OBSTACLES_BY_TREE, APPLE_BRANCH_SLOT, solvePointIK, getAppleLift, shoulderWorld, armMotionClear, sampleArmMotion, planArmMotion, armToolDirection, solveLateralGripPose, computeCutGate, updateCutPhase, performStemCut }
 };
 
 /* ---------------- Start-up ---------------- */
